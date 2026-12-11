@@ -8,9 +8,10 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/formularios.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/criar_orcamento.css') }}">
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet" />
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
 </head>
 <body>
-    
+
     <nav aria-label="Navegação principal">
         <ul class="ul-navbar">
             <li>
@@ -22,6 +23,40 @@
         </ul>
     </nav>
     <main>
+        <div id="app">
+            <div class="cart">Cart: <span v-text="cart"></span></div>
+            <div class="style-demo">
+                <p :style="{
+                    color: isHighlighted ? '#ffffff' : '#333333',
+                    backgroundColor: isHighlighted ? '#2e7d32' : '#eeeeee'
+                }">
+                    O estilo deste texto muda conforme o estado.
+                </p>
+                <button type="button" @click="isHighlighted = !isHighlighted">
+                    Alternar estilo
+                </button>
+            </div>
+            <div class="product-display">
+                <div class="product-container">
+                    <div class="product-image">
+                        <!-- IMAGEM DO PRODUTO -->
+                        <img :src="image" alt="Laranjada">
+                    </div>
+                    <div class="product-info">
+                        <!-- INFO DO PRODUTO -->
+                        <h1 v-text="titleWithBrand"></h1>
+                        <p v-if="inStock > 10">In Stock</p>
+                        <p v-else-if="inStock < 10 && inStock > 1">Low Stock</p>
+                        <p v-else>Out of Stock</p>
+                        <ul>
+                            <li v-for="detail in details" v-text="detail"></li>
+                        </ul>
+                        <div v-for="variant in variants" :key="variant.id"  class="color-circle" @mouseover="image = variant.image" v-text="variant.color"></div>
+                        <button v-on:click="addToCart" :disabled="inStock === 0">Add to Cart</button>
+                    </div>
+                </div>
+            </div>
+        </div>
         <div class="orcamento-layout">
             <section class="conteudo-main" aria-labelledby="info-orcamento">
                 <header class="header-texto">
@@ -29,7 +64,7 @@
                     <p>Preencha as informações abaixo para gerar seu orçamento.</p>
                 </header>
                 
-                <form method="POST" action="/orcamento"> <!-- o método define como os dados são transmitidos ao servidor. //  O atributo action do <form> define para qual rota/endpoint os dados serão enviados.Exemplo: <form action="/login" method="POST"> → os dados vão para a rota /login do Flask, que deve estar configurada para aceitar POST.-->
+                <form class="form-criar-orcamento" method="POST" action="/orcamento"> <!-- o método define como os dados são transmitidos ao servidor. //  O atributo action do <form> define para qual rota/endpoint os dados serão enviados.Exemplo: <form action="/login" method="POST"> → os dados vão para a rota /login do Flask, que deve estar configurada para aceitar POST.-->
                     <fieldset>
                         <legend id="info-orcamento">
                             <span class="material-symbols-outlined" aria-hidden="true">assignment_add</span>
@@ -38,8 +73,8 @@
 
                         <!-- Sua empresa -->
                         <div>
-                            <label for="sua_empresa">Nome da sua empresa</label>
-                            <input type="text" id="sua_empresa" name="sua_empresa" required>
+                            <label for="sua-empresa">Nome da sua empresa</label>
+                            <input type="text" id="sua-empresa" name="sua_empresa" required>
                         </div>
 
                         <div>
@@ -48,59 +83,112 @@
                         </div>
 
                         <div>
-                            <label for="seu_site">Seu site</label>
-                            <input type="url" id="seu_site" name="seu_site" placeholder="https://www.seusite.com">
+                            <label for="seu-site">Seu site</label>
+                            <input type="url" id="seu-site" name="seu_site" placeholder="https://www.seusite.com">
                         </div>
 
                         <div>
-                            <label for="telefone_sua_empresa">Telefone da sua empresa</label>
-                            <input type="tel" id="telefone_sua_empresa" name="telefone_sua_empresa" required>
+                            <label for="telefone-sua-empresa">Telefone da sua empresa</label>
+                            <input type="tel" id="telefone-sua-empresa" name="telefone_sua_empresa" required>
                         </div>
+                        
+                        <div>
+                            <label for="cep-empresa">CEP da sua empresa</label>
+                            <input type="text" id="cep-empresa" name="cep_empresa" required>
+                            <button type="button" class="botao-orcamento" id="busca-via-cep-empresa">Buscar informações de endereço da sua empresa via CEP</button>
+                        </div>
+
+                        <div>
+                            <label for="logradouro-empresa">Logradouro da sua empresa</label>
+                            <input type="text" id="logradouro-empresa" name="logradouro_empresa" required>
+                        </div>
+
+                        <div>
+                            <label for="bairro-empresa">Bairro da sua empresa</label>
+                            <input type="text" id="bairro-empresa" name="bairro_empresa" required>
+                        </div>
+
+                        <div>
+                            <label for="cidade-empresa">Cidade da sua empresa</label>
+                            <input type="text" id="cidade-empresa" name="cidade_empresa" required>
+                        </div>
+
+                        <div>
+                            <label for="estado-empresa">Estado da sua empresa</label>
+                            <input type="text" id="estado-empresa" name="estado_empresa" required>
+                        </div>
+
 
                         <!-- Cliente -->
                         <div>
-                            <label for="nome_cliente">Nome do cliente</label>
-                            <input type="text" id="nome_cliente" name="nome_cliente" required>
+                            <label for="nome-cliente">Nome do cliente</label>
+                            <input type="text" id="nome-cliente" name="nome_cliente" required>
                         </div>
 
                         <div>
-                            <label for="telefone_cliente">Telefone do cliente</label>
-                            <input type="tel" id="telefone_cliente" name="telefone_cliente" required>
+                            <label for="telefone-cliente">Telefone do cliente</label>
+                            <input type="tel" id="telefone-cliente" name="telefone_cliente" required>
                         </div>
 
                         <div>
-                            <label for="email_cliente">E-mail do cliente</label>
-                            <input type="email" id="email_cliente" name="email_cliente" required>
+                            <label for="email-cliente">E-mail do cliente</label>
+                            <input type="email" id="email-cliente" name="email_cliente" required>
                         </div>
+                        <div>
+                            <label for="cep-cliente">CEP do cliente</label>
+                            <input type="text" id="cep-cliente" name="cep_cliente" required>
+                            <button type="button" class="botao-orcamento" id="busca-via-cep-cliente">Buscar informações de endereço do cliente via CEP</button>
+                        </div>
+
+                        <div>
+                            <label for="logradouro-cliente">Logradouro do cliente</label>
+                            <input type="text" id="logradouro-cliente" name="logradouro_cliente" required>
+                        </div>
+
+                        <div>
+                            <label for="bairro-cliente">Bairro do cliente</label>
+                            <input type="text" id="bairro-cliente" name="bairro_cliente" required>
+                        </div>
+
+                        <div>
+                            <label for="cidade-cliente">Cidade do cliente</label>
+                            <input type="text" id="cidade-cliente" name="cidade_cliente" required>
+                        </div>
+
+                        <div>
+                            <label for="estado-cliente">Estado do cliente</label>
+                            <input type="text" id="estado-cliente" name="estado_cliente" required>
+                        </div>
+
 
                         <!-- Validade -->
                         <div>
-                            <label for="inserir_validade">Inserir validade no orçamento?</label>
-                            <select id="inserir_validade" name="inserir_validade">
+                            <label for="inserir-validade">Inserir validade no orçamento?</label>
+                            <select id="inserir-validade" name="inserir_validade">
                                 <option value="sim">Sim</option>
                                 <option value="nao">Não</option>
                             </select>
                         </div>
 
                         <div id="campo-validade" style="display: none;">
-                            <label for="data_validade">Validade</label>
-                            <input type="date" id="data_validade" name="data_validade">
+                            <label for="data-validade">Validade</label>
+                            <input type="date" id="data-validade" name="data_validade">
                         </div>
 
                         <!-- Itens -->
                         <div>
-                            <label for="servico_item">Serviço / Item</label>
-                            <input type="text" id="servico_item" name="servico_item" required>
+                            <label for="servico-item">Serviço / Item</label>
+                            <input type="text" id="servico-item" name="servico_item">
                         </div>
 
                         <div>
                             <label for="quantidade">Quantidade</label>
-                            <input type="number" id="quantidade" name="quantidade" min="1" value="1" required>
+                            <input type="number" id="quantidade" name="quantidade" min="0.01" value="1" step="0.01">
                         </div>
 
                         <div>
                             <label for="valor">Valor unitário</label>
-                            <input type="number" id="valor" name="valor" step="0.01" placeholder="0.00" required>
+                            <input type="number" id="valor" name="valor" step="0.01" placeholder="0.00" value="0">
                         </div>
 
                         <div>
@@ -109,10 +197,10 @@
                         </div>
 
                         <div>
-                            <button type="button" id="adicionar-item"> + Adicionar item</button>
+                            <button type="button" class="botao-orcamento" id="adicionar-item"> + Adicionar item</button>
                         </div>
 
-                        <input type="hidden" id="itens_orcamento" name="itens_orcamento">
+                        <input type="hidden" id="itens-orcamento" name="itens_orcamento">
 
                         <!-- Observações -->
                         <div>
@@ -128,8 +216,8 @@
 
                         <!-- Condições de pagamento -->
                         <div>
-                            <label for="condicoes_pagamento">Condições de pagamento</label>
-                            <input type="text" id="condicoes_pagamento" name="condicoes_pagamento"
+                            <label for="condicoes-pagamento">Condições de pagamento</label>
+                            <input type="text" id="condicoes-pagamento" name="condicoes_pagamento"
                                 placeholder="Ex: À vista ou em até 3× sem juros">
                         </div>
                     </fieldset>
@@ -143,11 +231,11 @@
                     </fieldset>
 
                     <div>
-                        <button type="reset">
+                        <button type="reset" class="botao-orcamento botao-limpar">
                             <span class="material-symbols-outlined" aria-hidden="true">delete_forever</span>
                             Limpar campos
                         </button>
-                        <button type="submit">
+                        <button type="button" class="botao-orcamento" id="imprimir-orcamento">
                             <span class="material-symbols-outlined simbolo-pdf">picture_as_pdf</span>
                             Gerar PDF
                         </button>
@@ -165,10 +253,8 @@
                         width="100%" 
                         height="auto" 
                         name="meuIframe" 
-                        sandbox="allow-scripts allow-same-origin allowfullscreen" 
                         allow="camera; microphone; geolocation" 
                         loading="eager" 
-                        allowfullscreen
                         frameborder="0">
                     </iframe>
                 </div>
@@ -178,8 +264,52 @@
             <p>© 2026 Orçamento Rápido</p>
         </footer>
     </main>
+    <script src="{{ url_for('static', filename='js/validade.js') }}"></script>
     <script src="{{ url_for('static', filename='js/preview.js') }}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/big.js@6.2.2/big.min.js"></script>
     <script src="{{ url_for('static', filename='js/itens_orcamento.js') }}"></script>
+    <script>
+    const { createApp, ref, computed } = Vue
+
+    createApp({
+        setup() {
+
+            const cart = ref(0) // com ref vira objeto por isso ".value". porem no DOM o valor vai direto.
+            const isHighlighted = ref(false)
+
+            const addToCart = () => {
+                cart.value += 1 // no HTML o objeto que o ref cria é desestruturado, por isso não precisa do ".value" no HTML.
+            }
+
+            // o DOM é o HTML depois que o navegador le, monta e desenha ele na tela (renderização). Da pra interagir com JS.
+
+            const image = ref('{{ url_for("static", filename="images/laranja_teste.png") }}');
+
+            const changeImage = (variantimage) => {
+                image.value = variantimage;
+            };
+
+            const brand = "NathInc";
+            const product_title = 'Laranjada'
+
+            const titleWithBrand = computed(() => {
+                return product_title + " " + brand;
+            });
+
+            return {
+                image,
+                titleWithBrand,
+                inStock: ref(-1),
+                details: ['50% Cotton', '50% Polyester', '20% Wool'],
+                variants: [{id:1, color: 'blue', image: image.value},{id:2, color: 'green', image: '{{ url_for("static", filename="images/maca.jpg") }}'}],
+                cart,
+                isHighlighted,
+                addToCart,
+                changeImage
+            }
+        }
+    }).mount('#app')
+    </script>
 </body>
 </html>
 

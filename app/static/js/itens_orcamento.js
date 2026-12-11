@@ -1,11 +1,73 @@
 document.addEventListener("DOMContentLoaded", () => {
 
+    const suaEmpresa =
+        document.getElementById("sua-empresa");
 
-    const botaoAdicionar =
-        document.getElementById("adicionar-item");
+    const emailEmpresa =
+        document.getElementById("email");
+
+    const siteEmpresa =
+        document.getElementById("seu-site");
+
+    const telefoneEmpresa =
+        document.getElementById("telefone-sua-empresa");
+
+    const cepEmpresa =
+        document.getElementById("cep-empresa");
+
+    const logradouroEmpresa =
+        document.getElementById("logradouro-empresa");
+
+    const bairroEmpresa =
+        document.getElementById("bairro-empresa");
+
+    const cidadeEmpresa =
+        document.getElementById("cidade-empresa");
+
+    const estadoEmpresa =
+        document.getElementById("estado-empresa");
+
+    const nomeCliente =
+        document.getElementById("nome-cliente");
+
+    const telefoneCliente =
+        document.getElementById("telefone-cliente");
+
+    const emailCliente =
+        document.getElementById("email-cliente");
+
+    const cepCliente =
+        document.getElementById("cep-cliente");
+
+    const logradouroCliente =
+        document.getElementById("logradouro-cliente");
+
+    const bairroCliente =
+        document.getElementById("bairro-cliente");
+
+    const cidadeCliente =
+        document.getElementById("cidade-cliente");
+
+    const estadoCliente =
+        document.getElementById("estado-cliente");
+
+    const inserirValidade =
+        document.getElementById("inserir-validade");
+
+    const dataValidade =
+        document.getElementById("data-validade");
+
+    const observacoes =
+        document.getElementById("observacoes");
+
+    const prazo =
+        document.getElementById("prazo");
+
+    const condicoesPagamento =
+        document.getElementById("condicoes-pagamento");
 
     const servico =
-        document.getElementById("servico_item");
+        document.getElementById("servico-item");
 
     const quantidade =
         document.getElementById("quantidade");
@@ -16,18 +78,23 @@ document.addEventListener("DOMContentLoaded", () => {
     const desconto =
         document.getElementById("desconto");
 
+
     const iframe =
         document.getElementById("meuIframe");
 
+    const botaoAdicionar =
+        document.getElementById("adicionar-item")
 
+    const botaoCepCliente = document.getElementById("busca-via-cep-cliente");
+
+    const botaoCepEmpresa = document.getElementById("busca-via-cep-empresa");
+
+    const servicoInput =     document.getElementById("servico-item");
+    const quantidadeInput = document.getElementById("quantidade");
+    const valorInput = document.getElementById("valor");
+    const descontoInput = document.getElementById("desconto");
     // Guarda todos os itens adicionados
     let itens = [];
-
-    if (itens.length > 0) {
-        servico.removeAttribute("required");
-        valor.removeAttribute("required");
-    }
-
 
     // Guarda o índice do item que está sendo editado
     // null significa que estamos adicionando um item novo
@@ -50,28 +117,43 @@ document.addEventListener("DOMContentLoaded", () => {
      * Exemplo: indiceEditando === null adiciona ao final; indiceEditando === 2
      * substitui o item que está na posição 2.
      */
-    function adicionarItem() {
+    async function adicionarItem() {
+        const quantidade = Number(quantidadeInput.value) || 0;
+        const valor = Number(valorInput.value) || 0;
+        const desconto = Number(descontoInput.value) || 0;
 
         const novoItem = {
-
-            servico:
-                servico.value.trim(),
-
-            quantidade:
-                Number(quantidade.value),
-
-            valor:
-                Number(valor.value),
-
-            desconto:
-                Number(desconto.value) || 0
+            servico: servicoInput.value.trim(),
+            quantidade,
+            valor,
+            desconto
         };
-
 
         // Evita adicionar item vazio
         if (!novoItem.servico) {
 
             alert("Informe o serviço ou item.");
+
+            return;
+        }
+
+        if (novoItem.quantidade <= 0) {
+
+            alert("A quantidade deve ser maior que zero.");
+
+            return;
+        }
+
+        if (novoItem.valor < 0) {
+
+            alert("O valor não pode ser negativo.");
+
+            return;
+        }
+
+        if (novoItem.desconto < 0) {
+
+            alert("O desconto não pode ser negativo.");
 
             return;
         }
@@ -98,6 +180,8 @@ document.addEventListener("DOMContentLoaded", () => {
         renderizarItens();
 
         limparCampos();
+
+        await atualizarResumo();
     }
 
 
@@ -105,7 +189,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // RENDERIZAR ITENS NO IFRAME
     // --------------------------------
 
-    function renderizarItens() {
+    async function renderizarItens() {
 
         const doc =
             iframe.contentDocument;
@@ -139,7 +223,7 @@ document.addEventListener("DOMContentLoaded", () => {
         lista.innerHTML = "";
 
 
-        itens.forEach((item, index) => {
+        for (const[index, item] of itens.entries()) {
 
             const linha =
                 doc.createElement("tr");
@@ -162,10 +246,31 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
             // Calcula o total do item
-            const total =
-                (item.quantidade * item.valor)
-                - item.desconto;
+            try {
+                const respostaTotalItem = await fetch("/atualizar-total-item", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(item)
+                });
 
+                if (!respostaTotalItem.ok) {
+                    throw new Error(
+                        `Falha ao calcular total do item: HTTP ${respostaTotalItem.status}`
+                    );
+                }
+
+                const dadosTotalItem = await respostaTotalItem.json();
+                var total = new Big(dadosTotalItem.total_item);
+            } catch (erro) {
+                console.error(
+                    "Não foi possível calcular o total do item.",
+                    erro
+                );
+                return;
+
+            }
 
             colunaServico.textContent =
                 item.servico;
@@ -197,17 +302,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
             botaoEditar.addEventListener(
                 "click",
-                () => {
+                async () => {
 
-                    editarItem(index);
+                    await editarItem(index);
 
                 }
             );
 
             const botaoExcluir = doc.createElement("button");
-                
+
             botaoExcluir.textContent =
-                "Excluir";  
+                "Excluir";
 
             botaoExcluir.classList.add("botao-excluir");
 
@@ -255,7 +360,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 linha
             );
 
-        });
+        };
     }
 
 
@@ -268,7 +373,7 @@ document.addEventListener("DOMContentLoaded", () => {
      * Exemplo: se indiceEditando === 3 e o índice 2 for removido, o item
      * editado passa para a posição 2 e indiceEditando também passa a valer 2.
      */
-    function removerItem(index) {
+    async function removerItem(index) {
 
         itens.splice(index, 1);
 
@@ -287,6 +392,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         atualizarCampoHidden();
         renderizarItens();
+        await atualizarResumo();
     }
 
 
@@ -299,7 +405,7 @@ document.addEventListener("DOMContentLoaded", () => {
      * Exemplo: editarItem(2) define indiceEditando como 2 para que o próximo
      * envio substitua itens[2], em vez de adicionar outro item.
      */
-    function editarItem(index) {
+    async function editarItem(index) {
 
         const item =
             itens[index];
@@ -331,10 +437,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         atualizarCampoHidden();
 
-        console.log(
-            "Editando item:",
-            index
-        );
+        await atualizarResumo();
     }
 
 
@@ -352,7 +455,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         desconto.value = 0;
 
-        servico.focus();
+        servicoInput.focus();
     }
 
 
@@ -362,7 +465,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function formatarMoeda(valor) {
 
-        return valor.toLocaleString(
+        const numero =
+            typeof valor === "object"
+                ? Number(valor.toString())
+                : Number(valor);
+
+        return numero.toLocaleString(
             "pt-BR",
             {
                 style: "currency",
@@ -372,8 +480,157 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function atualizarCampoHidden() {
-        document.getElementById("itens_orcamento").value =
+        document.getElementById("itens-orcamento").value =
             JSON.stringify(itens);
+    }
+
+    async function atualizarResumo() {
+        const doc = iframe.contentDocument;
+
+        if (!doc) {
+            console.error(
+                "Não foi possível acessar o iframe para atualizar o resumo."
+            );
+
+            return;
+        }
+
+        try {
+            const respostaSubtotal = await fetch("/atualizar-subtotal", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(itens)
+            });
+
+            if (!respostaSubtotal.ok) {
+                throw new Error(
+                    `Falha ao atualizar subtotal: HTTP ${respostaSubtotal.status}`
+                );
+            }
+
+            const dadosSubtotal = await respostaSubtotal.json();
+            const subtotal = new Big(dadosSubtotal.subtotal);
+
+            doc.getElementById("subtotal").textContent =
+                formatarMoeda(subtotal);
+
+            const respostaDesconto = await fetch("/atualizar-desconto", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(itens)
+            });
+
+            if (!respostaDesconto.ok) {
+                throw new Error(
+                    `Falha ao atualizar desconto: HTTP ${respostaDesconto.status}`
+                );
+            }
+
+            const dadosDesconto = await respostaDesconto.json();
+            const desconto = new Big(dadosDesconto.desconto);
+
+            doc.getElementById("preview-desconto").textContent =
+                formatarMoeda(desconto);
+
+            const respostaTotal = await fetch("/atualizar-total", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(itens)
+            });
+
+            if (!respostaTotal.ok) {
+                throw new Error(
+                    `Falha ao atualizar total: HTTP ${respostaTotal.status}`
+                );
+            }
+
+            const dadosTotal = await respostaTotal.json();
+            const total = new Big(dadosTotal.total);
+
+            doc.getElementById("total-tudo").textContent =
+                formatarMoeda(total);
+        } catch (erro) {
+            console.error("Não foi possível atualizar o resumo.", erro);
+        }
+    }
+
+    botaoCepCliente.addEventListener(
+        "click",
+        async () => {
+            const data = await buscarDadosViaCep(cepCliente.value);
+
+            if (data) {
+                preencherCamposEndereco(data, "cliente");
+            }
+        }
+    );
+
+    botaoCepEmpresa.addEventListener(
+        "click",
+        async () => {
+            const data = await buscarDadosViaCep(cepEmpresa.value);
+
+            if (data) {
+                preencherCamposEndereco(data, "empresa");
+            }
+        }
+    );
+
+    async function buscarDadosViaCep(cep) {
+        const cepLimpo = cep.replace(/\D/g, "");
+
+        if (!/^\d{8}$/.test(cepLimpo)) {
+            alert("Informe um CEP válido com 8 dígitos.");
+            return null;
+        }
+
+        try {
+            const response = await fetch('/buscar-dados-cep', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ cep: cepLimpo })
+            });
+
+            if (!response.ok) {
+                alert("Não foi possível consultar o CEP.");
+                return null;
+            }
+
+            const data = await response.json();
+
+            if (data.erro) {
+                alert("CEP não encontrado.");
+                return null;
+            }
+
+            return data;
+        } catch (error) {
+            console.error("Erro ao buscar dados via CEP:", error);
+            alert("Não foi possível consultar o CEP.");
+            return null;
+        }
+    }
+
+    function preencherCamposEndereco(data, tipo) {
+        if (tipo === "cliente") {
+            logradouroCliente.value = data.logradouro || "";
+            bairroCliente.value = data.bairro || "";
+            cidadeCliente.value = data.localidade || "";
+            estadoCliente.value = data.uf || "";
+        } else if (tipo === "empresa") {
+            logradouroEmpresa.value = data.logradouro || "";
+            bairroEmpresa.value = data.bairro || "";
+            cidadeEmpresa.value = data.localidade || "";
+            estadoEmpresa.value = data.uf || "";
+        }
     }
 
 });
